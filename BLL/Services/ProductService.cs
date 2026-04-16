@@ -13,14 +13,29 @@ public class ProductService : IProductService
         _productRepository = productRepository;
     }
 
-    public async Task CreateAsync(Product p)
+    public async Task<int> CreateAsync(Product p)
     {
-        await _productRepository.CreateAsync(p);
+        if (p == null) 
+        {
+            throw new ArgumentNullException(nameof(p));
+        }
+
+        if (string.IsNullOrWhiteSpace(p.Name) && decimal.IsNegative(p.Price)) 
+        {
+            throw new ArgumentException("Un ou plusieur champ sont invalides");
+        }
+
+       return await _productRepository.CreateAsync(p);
     }
 
     public async Task DeleteAsync(int id)
     {
-       await  _productRepository.DeleteAsync(id);
+        bool deleted =  await _productRepository.DeleteAsync(id);
+
+        if (!deleted)
+        {
+            throw new KeyNotFoundException("Produit introuvable");
+        }
     }
 
     public async Task<List<Product>> GetAllByNameAsync(string name)
@@ -28,20 +43,42 @@ public class ProductService : IProductService
        return await _productRepository.GetAllByNameAsync(name);
     }
 
-    public async Task<List<Product>> GetAllProductsAsync()
+    public async Task<List<Product>> GetAllProductsAsync(int pageNumber, int pageSize)
     {
         
-        return await _productRepository.GetAllAsync();
+        return await _productRepository.GetAllAsync(pageNumber, pageSize);
     }
 
-    public async Task<Product?> GetProductByIdAsync(int id)
+    public async Task<Product> GetProductByIdAsync(int id)
     {
-        return await _productRepository.GetByIdAsync(id);
+        Product? product = await _productRepository.GetByIdAsync(id);
+
+        if (product == null)
+        {
+            throw new ArgumentException("Produit introuvable");
+        }
+
+        return product;
     }
 
     public async Task UpdateAsync(Product p)
     {
-        await _productRepository.UpdateAsync(p);
+        if (p == null) 
+        {
+            throw new ArgumentNullException(nameof(p));
+        }
+
+        if (string.IsNullOrWhiteSpace(p.Name) && decimal.IsNegative(p.Price))
+        {
+            throw new ArgumentException("Un ou plusieur champ sont invalides");
+        }
+
+        bool updated = await _productRepository.UpdateAsync(p);
+
+        if (!updated)
+        {
+            throw new KeyNotFoundException("Produit introuvable");
+        }
     }
 
 

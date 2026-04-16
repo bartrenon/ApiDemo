@@ -14,20 +14,21 @@ public class ProductRepository : IProductRepository
         _connectionString = configuration.GetConnectionString("DefaultConnection")!;
     }
 
-    public async Task CreateAsync(Product p)
+    public async Task<int> CreateAsync(Product p)
     {
         using SqlConnection connection = new SqlConnection(_connectionString);
-        string query = "INSERT INTO Products (Name, Price) VALUES (@Name, @Price)";
+        string query = "INSERT INTO Products (Name, Price) OUTPUT INSERTED.Id VALUES (@Name, @Price)";
 
         using SqlCommand command = new SqlCommand(query, connection);
         command.Parameters.AddWithValue("@Name", p.Name);
         command.Parameters.AddWithValue("@Price", p.Price);
 
         await connection.OpenAsync();
-        await command.ExecuteNonQueryAsync();
+        return Convert.ToInt32(await command.ExecuteScalarAsync());
+
     }
-  
-    public async Task DeleteAsync(int id)
+
+    public async Task<bool> DeleteAsync(int id)
     {
         using SqlConnection connection = new SqlConnection(_connectionString);
         string query = "DELETE FROM Products WHERE Id = @Id";
@@ -36,15 +37,28 @@ public class ProductRepository : IProductRepository
         command.Parameters.AddWithValue("@Id", id);
 
         await connection.OpenAsync();
-        await command.ExecuteNonQueryAsync();
+        int rowsAffected = await command.ExecuteNonQueryAsync();
+
+        return rowsAffected > 0;
     }
 
-    public async Task<List<Product>> GetAllAsync()
+    public async Task<List<Product>> GetAllAsync(int pageNumber, int pageSize)
     {
         var products = new List<Product>();
 
+        int offset = (pageNumber - 1) * pageSize;
+
         using var connection = new SqlConnection(_connectionString);
-        using var command = new SqlCommand("SELECT Id, Name, Price FROM Products", connection);
+        string query = @"SELECT Id, Name, Price 
+                        FROM Products
+                        ORDER BY Id
+                        OFFSET @offset ROWS
+                        FETCH NEXT @pageSize ROWS ONLY;";
+
+
+        using var command = new SqlCommand(query, connection);
+        command.Parameters.AddWithValue("@offset", offset);
+        command.Parameters.AddWithValue("@pageSize", pageSize);
 
         await connection.OpenAsync();
 
@@ -118,7 +132,7 @@ public class ProductRepository : IProductRepository
         return product;
     }
 
-    public async Task UpdateAsync(Product p)
+    public async Task<bool> UpdateAsync(Product p)
     {
         using SqlConnection connection = new SqlConnection(_connectionString);
         string query = @"UPDATE Products 
@@ -131,7 +145,9 @@ public class ProductRepository : IProductRepository
         command.Parameters.AddWithValue("@Price", p.Price);
 
         await connection.OpenAsync();
-        await command.ExecuteNonQueryAsync();
+        int rowsAffected = await command.ExecuteNonQueryAsync();
+
+        return rowsAffected > 0;
     }
 
 }

@@ -18,9 +18,9 @@ public class ProductsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<FullProduct>>> GetAll()
+    public async Task<ActionResult<List<FullProduct>>> GetAll(int pageNumber, int pageSize)
     {
-        List<Product> products = await _productService.GetAllProductsAsync();
+        List<Product> products = await _productService.GetAllProductsAsync(pageNumber,pageSize);
 
         List<FullProduct> results = new List<FullProduct>();
 
@@ -55,16 +55,9 @@ public class ProductsController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<FullProduct>> GetById(int id)
     {
-        Product? product = await _productService.GetProductByIdAsync(id);
+        Product product = await _productService.GetProductByIdAsync(id);
 
-        if (product == null)
-        {
-            return NotFound("Produit non trouvé");
-        }
-
-        FullProduct result = MappingProductType.ToFullProduct(product);
-
-        return Ok(result);
+        return Ok(MappingProductType.ToFullProduct(product));
 
     }
 
@@ -72,15 +65,11 @@ public class ProductsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> Create(InfoProduct p)
     {
-        if (p is null) 
-        {
-            return BadRequest("L'objet ne peut pas être null");
-        }
 
         Product product = MappingProductType.ToProduct(p);
-        await _productService.CreateAsync(product);
+        product.Id = await _productService.CreateAsync(product);
 
-        return Created("", p);
+        return CreatedAtAction(nameof(GetById), new { id = product.Id }, product);
     }
 
 
@@ -107,13 +96,9 @@ public class ProductsController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<ActionResult> Delete(int id)
     {
-        if(id > 0) 
-        {
-            await _productService.DeleteAsync(id);
-            return NoContent();
-        }
+        
+        await _productService.DeleteAsync(id);
 
-
-        return BadRequest("L'id na pas une valeur valide");
+        return NoContent();
     }
 }
