@@ -23,7 +23,7 @@ public class ProductRepository : IProductRepository
         command.Parameters.AddWithValue("@Name", p.Name);
         command.Parameters.AddWithValue("@Price", p.Price);
 
-        connection.Open();
+        await connection.OpenAsync();
         await command.ExecuteNonQueryAsync();
     }
   
@@ -35,7 +35,7 @@ public class ProductRepository : IProductRepository
         using SqlCommand command = new SqlCommand(query, connection);
         command.Parameters.AddWithValue("@Id", id);
 
-        connection.Open();
+        await connection.OpenAsync();
         await command.ExecuteNonQueryAsync();
     }
 
@@ -46,7 +46,7 @@ public class ProductRepository : IProductRepository
         using var connection = new SqlConnection(_connectionString);
         using var command = new SqlCommand("SELECT Id, Name, Price FROM Products", connection);
 
-        connection.Open();
+        await connection.OpenAsync();
 
         using var reader = await command.ExecuteReaderAsync();
         while (reader.Read())
@@ -72,7 +72,7 @@ public class ProductRepository : IProductRepository
         using SqlCommand command = new SqlCommand(query, connection);
         command.Parameters.AddWithValue("@Name", "%" + name + "%");
 
-        connection.Open();
+        await connection.OpenAsync();
 
         using SqlDataReader reader = await command.ExecuteReaderAsync();
 
@@ -101,7 +101,7 @@ public class ProductRepository : IProductRepository
         using SqlCommand command = new SqlCommand(query, connection);
         command.Parameters.AddWithValue("@Id", id);
 
-        connection.Open();
+        await connection.OpenAsync();
 
         using SqlDataReader reader = await command.ExecuteReaderAsync();
 
@@ -130,7 +130,7 @@ public class ProductRepository : IProductRepository
         command.Parameters.AddWithValue("@Name", p.Name);
         command.Parameters.AddWithValue("@Price", p.Price);
 
-        connection.Open();
+        await connection.OpenAsync();
         await command.ExecuteNonQueryAsync();
     }
 
